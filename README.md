@@ -1,59 +1,30 @@
-# Drogon URL Shortener API
+# URL Shortener Web App (C++ / Drogon)
 
-![C++](https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
+Drogon 1.9 / C++17 URL shortener web application with a JSON API. Store logic is a pure header
+(`src/UrlStore.h`, thread-safe, Base62 codes, no Drogon dependency)
+with its own test.
 
-A C++ REST API built with the Drogon framework that shortens long URLs into compact links and redirects visitors to the original address.
-
-## 🛠️ Tech Stack
-- C++17
-- Drogon framework
-- CMake
-- REST APIs
-
-## 📦 Project Archive
-The full source code is provided in `drogon-url-shortener-api.zip` in this repository. Download and unzip it to explore or run the project.
-
-## 🚀 Getting Started
-
-### Prerequisites
-- C++17 compiler (GCC or Clang)
-- CMake 3.5 or newer
-- Drogon framework and its dependencies (Jsoncpp, OpenSSL, zlib) installed — see `CMakeLists.txt` in the archive for exact requirements
-
-### 1. Unzip the project
-```bash
-unzip drogon-url-shortener-api.zip
-cd drogon-url-shortener-api
-```
-If the extracted folder has a different name, `cd` into that folder (the one containing `CMakeLists.txt`).
-
-### 2. Build
-```bash
-cmake -S . -B build
-cmake --build build -j
+## Build and run
+```sh
+cmake -B build -DCMAKE_PREFIX_PATH=/path/to/drogon-install
+cmake --build build
+./build/store_test && ./build/web_ui_test             # unit test
+./build/url_shortener_api 8090 # http://127.0.0.1:8090
 ```
 
-### 3. Run tests (if included)
-```bash
-ctest --test-dir build
-```
+## Web UI
+Open `http://127.0.0.1:<port>/` in a browser: an HTML page (embedded in
+`src/WebUi.h`, inline CSS/JS, no external assets) served by Drogon at
+`GET /`. From the page you can shorten URLs with optional alias, copy short links, see click counts, delete links. The page calls the JSON endpoints
+below with `fetch()`, so the API is unchanged and still usable directly.
 
-### 4. Run the application
-```bash
-./build/drogon-url-shortener-api
-```
-If the executable has a different name, run the binary produced in the `build` folder.
+## Endpoints
+- `GET /` web UI (HTML)
+- `GET /healthz`
+- `POST /urls` `{"url":"https://example.com","alias":"my-link"}` -> 201 (alias optional, 409 if taken)
+- `GET /r/{code}` -> 302 redirect, counts a click
+- `GET /urls` list, `GET /urls/{code}` stats, `DELETE /urls/{code}`
 
-### 5. Port
-The server listens on port **8080** by default:
-
-```
-http://localhost:8080
-```
-To use a different port, change the listener port in the application entry point (`main.cc`) or `config.json` if present, rebuild, and restart.
-
-## 👤 Author
-**Keshav Sharma** — Software Engineer
-- GitHub: https://github.com/Keshav2136
-- Portfolio: https://developer.fluxiondynamic.com
-- LinkedIn: https://www.linkedin.com/in/keshav2136
+## Honest limits
+Starter-grade: in-memory (links lost on restart), no auth, no expiry,
+binds 127.0.0.1 only. Not production.
