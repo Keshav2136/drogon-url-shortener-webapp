@@ -46,6 +46,14 @@ class UrlStore {
         std::lock_guard<std::mutex> lock(mu_);
         return byCode_.erase(code)>0;
     }
+    // Hydrate one persisted link at startup (Postgres load); keeps code+clicks.
+    bool load(const ShortUrl& s) {
+        if (!validUrl(s.url) || !validCode(s.code) || s.clicks < 0) return false;
+        std::lock_guard<std::mutex> lock(mu_);
+        if (byCode_.count(s.code)) return false;
+        byCode_[s.code] = s;
+        return true;
+    }
     static bool validUrl(const std::string& u){
         return (u.rfind("http://",0)==0 || u.rfind("https://",0)==0) && u.size()>10 && u.size()<=2048;
     }
